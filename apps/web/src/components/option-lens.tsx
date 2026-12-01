@@ -110,18 +110,20 @@ export function OptionLens() {
     await authenticate('demo');
   }
 
-  async function uploadChain(event: FormEvent) {
-    event.preventDefault();
-    if (!file || !session) return;
+  async function uploadSnapshot(
+    snapshotFile: File,
+    metadata: { symbol: string; spot: string; lotSize: string; snapshotTime: string },
+  ) {
+    if (!session) return;
     setError('');
     setBusy('upload');
     const form = new FormData();
-    form.set('file', file);
-    form.set('symbol', symbol);
-    form.set('spot', spot);
-    form.set('lotSize', lotSize);
+    form.set('file', snapshotFile);
+    form.set('symbol', metadata.symbol);
+    form.set('spot', metadata.spot);
+    form.set('lotSize', metadata.lotSize);
     try {
-      form.set('snapshotTime', localDateTimeToIndiaIso(snapshotTime));
+      form.set('snapshotTime', localDateTimeToIndiaIso(metadata.snapshotTime));
       const uploaded = await apiRequest<{ id: string }>('/chains', session.token, {
         method: 'POST',
         body: form,
@@ -137,6 +139,12 @@ export function OptionLens() {
     }
   }
 
+  async function uploadChain(event: FormEvent) {
+    event.preventDefault();
+    if (!file || !session) return;
+    await uploadSnapshot(file, { symbol, spot, lotSize, snapshotTime });
+  }
+
   async function loadSampleCsv() {
     setError('');
     setLoadingSample(true);
@@ -144,11 +152,18 @@ export function OptionLens() {
       const response = await fetch('/sample-option-chain.csv');
       if (!response.ok) throw new Error('Could not load the sample CSV.');
       const sample = await response.blob();
-      setFile(new File([sample], 'sample-option-chain.csv', { type: 'text/csv' }));
+      const sampleFile = new File([sample], 'sample-option-chain.csv', { type: 'text/csv' });
+      setFile(sampleFile);
       setSymbol('NIFTY');
       setSpot('24000');
       setLotSize('50');
       setSnapshotTime('2026-12-01T12:34');
+      await uploadSnapshot(sampleFile, {
+        symbol: 'NIFTY',
+        spot: '24000',
+        lotSize: '50',
+        snapshotTime: '2026-12-01T12:34',
+      });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not load the sample CSV.');
     } finally {
@@ -407,6 +422,7 @@ export function OptionLens() {
             symbol={chain?.symbol}
             expiry={chain?.expiry}
             spot={chain?.spot}
+            lotSize={chain?.lotSize ?? 50}
             busy={busy}
             explanation={explanation}
             onExplain={explainStrategy}

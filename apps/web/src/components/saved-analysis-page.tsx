@@ -9,12 +9,14 @@ import { Analysis, Chain, UserSession } from './workspace-types';
 type StoredAnalysis = {
   _id: string;
   chainId: string;
+  input: { spot: number; lotSize: number };
   result: Omit<Analysis, 'id'>;
 };
 
 export function SavedAnalysisPage({ analysisId }: { analysisId: string }) {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
-  const [chain, setChain] = useState<Pick<Chain, 'symbol' | 'expiry'> | null>(null);
+  const [chain, setChain] = useState<Pick<Chain, 'symbol' | 'expiry' | 'spot' | 'lotSize'> | null>(null);
+  const [marketContext, setMarketContext] = useState<{ spot: number; lotSize: number } | null>(null);
   const [busy, setBusy] = useState('load');
   const [explanation, setExplanation] = useState('');
   const [error, setError] = useState('');
@@ -33,6 +35,7 @@ export function SavedAnalysisPage({ analysisId }: { analysisId: string }) {
       void apiRequest<StoredAnalysis>(`/analysis/${analysisId}`, session.token)
         .then(async (stored) => {
           setAnalysis({ ...stored.result, id: stored._id });
+          setMarketContext(stored.input);
           const uploadedChain = await apiRequest<Chain>(`/chains/${stored.chainId}`, session.token).catch(
             () => null,
           );
@@ -93,6 +96,8 @@ export function SavedAnalysisPage({ analysisId }: { analysisId: string }) {
             analysis={analysis}
             symbol={chain?.symbol}
             expiry={chain?.expiry}
+            spot={chain?.spot ?? marketContext?.spot}
+            lotSize={chain?.lotSize ?? marketContext?.lotSize ?? 50}
             busy={busy}
             explanation={explanation}
             onExplain={explain}

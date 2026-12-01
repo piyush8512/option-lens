@@ -9,6 +9,7 @@ type AnalysisResultsPanelProps = {
   symbol?: string;
   expiry?: string;
   spot?: number;
+  lotSize: number;
   busy: string;
   explanation: string;
   onExplain: () => void;
@@ -22,20 +23,13 @@ function number(value: number | null | undefined, digits = 3): string {
   return value === null || value === undefined ? '—' : value.toFixed(digits);
 }
 
-function expiryPnl(points: Array<{ spot: number; pnl: number }>, spot: number): number {
-  if (points.length < 2) return points[0]?.pnl ?? 0;
-  for (let index = 0; index < points.length - 1; index += 1) {
-    const left = points[index];
-    const right = points[index + 1];
-    if (spot <= right.spot) {
-      const ratio = (spot - left.spot) / (right.spot - left.spot);
-      return left.pnl + (right.pnl - left.pnl) * ratio;
-    }
-  }
-  const last = points[points.length - 1];
-  const previous = points[points.length - 2];
-  const slope = (last.pnl - previous.pnl) / (last.spot - previous.spot);
-  return last.pnl + slope * (spot - last.spot);
+function expiryPnl(legs: Analysis['legs'], lotSize: number, spot: number): number {
+  return legs.reduce((total, leg) => {
+    const intrinsic =
+      leg.type === 'CE' ? Math.max(spot - leg.strike, 0) : Math.max(leg.strike - spot, 0);
+    const direction = leg.side === 'BUY' ? 1 : -1;
+    return total + direction * leg.lots * lotSize * (intrinsic - leg.premium);
+  }, 0);
 }
 
 export function AnalysisResultsPanel({
@@ -43,6 +37,7 @@ export function AnalysisResultsPanel({
   symbol,
   expiry,
   spot,
+  lotSize,
   busy,
   explanation,
   onExplain,
@@ -58,7 +53,7 @@ export function AnalysisResultsPanel({
       : analysis.payoff.points.map((point) => point.spot);
   const chartData = chartSpots.map((chartSpot, index) => ({
     spot: chartSpot,
-    expiry: expiryPnl(analysis.payoff.points, chartSpot),
+    expiry: expiryPnl(analysis.legs, lotSize, chartSpot),
     ...(hasTodayCurve ? { today: analysis.todayCurve[index].pnl } : {}),
   }));
   return (
