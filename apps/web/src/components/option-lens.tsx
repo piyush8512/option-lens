@@ -10,7 +10,7 @@ import { SnapshotUploadPanel } from './snapshot-upload-panel';
 import { StrategyBuilderPanel } from './strategy-builder-panel';
 import { Analysis, Chain, Leg, SavedStrategy, UserSession } from './workspace-types';
 
-const defaultLeg = (): Leg => ({ side: 'BUY', type: 'CE', strike: 22000, lots: 1 });
+const defaultLeg = (): Leg => ({ side: 'BUY', type: 'CE', strike: 24000, lots: 1 });
 
 function money(value: number | string): string {
   return typeof value === 'number' ? `₹${Math.round(value).toLocaleString('en-IN')}` : value;
@@ -24,7 +24,7 @@ export function OptionLens() {
   const [chain, setChain] = useState<Chain | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [symbol, setSymbol] = useState('NIFTY');
-  const [spot, setSpot] = useState('22000');
+  const [spot, setSpot] = useState('24000');
   const [lotSize, setLotSize] = useState('50');
   const [snapshotTime, setSnapshotTime] = useState(currentIndiaDateTimeLocal());
   const [legs, setLegs] = useState<Leg[]>([defaultLeg()]);
@@ -406,6 +406,7 @@ export function OptionLens() {
             analysis={analysis}
             symbol={chain?.symbol}
             expiry={chain?.expiry}
+            spot={chain?.spot}
             busy={busy}
             explanation={explanation}
             onExplain={explainStrategy}

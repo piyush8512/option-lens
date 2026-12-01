@@ -8,6 +8,7 @@ type AnalysisResultsPanelProps = {
   analysis: Analysis | null;
   symbol?: string;
   expiry?: string;
+  spot?: number;
   busy: string;
   explanation: string;
   onExplain: () => void;
@@ -41,11 +42,25 @@ export function AnalysisResultsPanel({
   analysis,
   symbol,
   expiry,
+  spot,
   busy,
   explanation,
   onExplain,
 }: AnalysisResultsPanelProps) {
   if (!analysis) return null;
+  const hasTodayCurve = analysis.todayCurveStatus === 'available' && analysis.todayCurve.length > 0;
+  const chartSpots = hasTodayCurve
+    ? analysis.todayCurve.map((point) => point.spot)
+    : spot
+      ? Array.from({ length: 61 }, (_, index) =>
+          Math.max(0.01, spot * 0.7 + ((spot * 0.6) / 60) * index),
+        )
+      : analysis.payoff.points.map((point) => point.spot);
+  const chartData = chartSpots.map((chartSpot, index) => ({
+    spot: chartSpot,
+    expiry: expiryPnl(analysis.payoff.points, chartSpot),
+    ...(hasTodayCurve ? { today: analysis.todayCurve[index].pnl } : {}),
+  }));
   return (
     <section className="results" id="results">
       <div className="results-title">
@@ -107,88 +122,87 @@ export function AnalysisResultsPanel({
         <div className="chart-header">
           <div>
             <h3>Payoff profile</h3>
-            <p>Today’s theoretical P&amp;L against the result at expiry.</p>
+            <p>
+              {hasTodayCurve
+                ? 'Today’s theoretical P&L against the result at expiry.'
+                : 'Exact strategy payoff at expiry.'}
+            </p>
           </div>
           <div className="chart-unit">P&amp;L · ₹</div>
         </div>
-        {analysis.todayCurveStatus === 'unavailable-iv' ? (
-          <div style={{ padding: '34px 12px', textAlign: 'center', color: '#8791a0', fontSize: 11 }}>
-            Today’s curve is unavailable because one or more legs do not have a solvable implied volatility.
-            The expiry payoff remains exact.
-          </div>
-        ) : (
-          <>
-            <div className="chart-area">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart
-                  data={analysis.todayCurve.map((point) => ({
-                    spot: point.spot,
-                    today: point.pnl,
-                    expiry: expiryPnl(analysis.payoff.points, point.spot),
-                  }))}
-                  margin={{ top: 12, right: 14, left: 8, bottom: 4 }}
-                >
-                  <CartesianGrid stroke="#39322b" strokeDasharray="4 5" vertical={false} />
-                  <XAxis
-                    dataKey="spot"
-                    tickFormatter={(value: number) => `${(value / 1000).toFixed(1)}k`}
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fill: '#8a94a6', fontSize: 11 }}
-                    minTickGap={24}
-                  />
-                  <YAxis
-                    tickFormatter={(value: number) => `${Math.round(value / 1000)}k`}
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fill: '#8a94a6', fontSize: 11 }}
-                    width={46}
-                  />
-                  <Tooltip
-                    formatter={(value: number | string) => money(Number(value))}
-                    labelFormatter={(value) => `Underlying ${Number(value).toLocaleString('en-IN')}`}
-                    contentStyle={{
-                      background: '#211c17',
-                      border: '1px solid #3b342e',
-                      color: '#f4eee8',
-                      borderRadius: 9,
-                      fontSize: 12,
-                    }}
-                  />
-                  <Legend iconType="plainline" wrapperStyle={{ fontSize: 12, color: '#d4cbc1' }} />
-                  <Line
-                    name="P&L today"
-                    dataKey="today"
-                    type="monotone"
-                    stroke="#f47a20"
-                    strokeWidth={2.5}
-                    dot={false}
-                    activeDot={{ r: 4 }}
-                  />
-                  <Line
-                    name="P&L at expiry"
-                    dataKey="expiry"
-                    type="linear"
-                    stroke="#b7aaa0"
-                    strokeWidth={2}
-                    strokeDasharray="6 4"
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="chart-foot">
-              <span>
-                <i className="line-key today-key" />
-                Theoretical value using each leg’s solved IV
-              </span>
-              <span>
-                <i className="line-key expiry-key" />
-                Intrinsic value at expiry
-              </span>
-            </div>
-          </>
+        {!hasTodayCurve && (
+          <p className="chart-note">
+            Today’s curve is unavailable because one or more legs do not have a solvable implied
+            volatility. Check that the spot and snapshot time match the uploaded chain. The exact
+            expiry payoff is shown below.
+          </p>
         )}
+        <div className="chart-area">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={chartData} margin={{ top: 12, right: 14, left: 8, bottom: 4 }}>
+              <CartesianGrid stroke="#39322b" strokeDasharray="4 5" vertical={false} />
+              <XAxis
+                dataKey="spot"
+                tickFormatter={(value: number) => `${(value / 1000).toFixed(1)}k`}
+                tickLine={false}
+                axisLine={false}
+                tick={{ fill: '#8a94a6', fontSize: 11 }}
+                minTickGap={24}
+              />
+              <YAxis
+                tickFormatter={(value: number) => `${Math.round(value / 1000)}k`}
+                tickLine={false}
+                axisLine={false}
+                tick={{ fill: '#8a94a6', fontSize: 11 }}
+                width={46}
+              />
+              <Tooltip
+                formatter={(value: number | string) => money(Number(value))}
+                labelFormatter={(value) => `Underlying ${Number(value).toLocaleString('en-IN')}`}
+                contentStyle={{
+                  background: '#211c17',
+                  border: '1px solid #3b342e',
+                  color: '#f4eee8',
+                  borderRadius: 9,
+                  fontSize: 12,
+                }}
+              />
+              <Legend iconType="plainline" wrapperStyle={{ fontSize: 12, color: '#d4cbc1' }} />
+              {hasTodayCurve && (
+                <Line
+                  name="P&L today"
+                  dataKey="today"
+                  type="monotone"
+                  stroke="#f47a20"
+                  strokeWidth={2.5}
+                  dot={false}
+                  activeDot={{ r: 4 }}
+                />
+              )}
+              <Line
+                name="P&L at expiry"
+                dataKey="expiry"
+                type="linear"
+                stroke="#b7aaa0"
+                strokeWidth={2}
+                strokeDasharray="6 4"
+                dot={false}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="chart-foot">
+          {hasTodayCurve && (
+            <span>
+              <i className="line-key today-key" />
+              Theoretical value using each leg’s solved IV
+            </span>
+          )}
+          <span>
+            <i className="line-key expiry-key" />
+            Intrinsic value at expiry
+          </span>
+        </div>
       </div>
       <div className="greeks-grid">
         <div className="panel greeks-panel">
@@ -247,7 +261,9 @@ export function AnalysisResultsPanel({
                     </td>
                     <td>
                       {leg.iv === null ? (
-                        <span title={leg.ivStatus}>Unavailable</span>
+                        <span title={leg.ivStatus}>
+                          {leg.ivStatus === 'below-intrinsic' ? 'Below intrinsic' : 'No IV solution'}
+                        </span>
                       ) : (
                         `${(leg.iv * 100).toFixed(2)}%`
                       )}

@@ -784,15 +784,31 @@ a {
   gap: 10px;
   width: 100%;
   padding: 11px 3px;
-  border-top: 1px solid #f0f2f5;
-  color: inherit;
+  border: 1px solid #3b342e;
+  border-radius: 8px;
+  background: #1e1a16;
+  color: #f4eee8;
+  font: inherit;
+  appearance: none;
   text-align: left;
   cursor: pointer;
 }
 .saved-list .saved-strategy-button:hover,
 .saved-list .saved-strategy-button:focus-visible {
-  background: rgba(244, 122, 32, 0.07);
-  outline: none;
+  background: #2a2119;
+  border-color: #8a542e;
+  outline: 2px solid #f47a2040;
+  outline-offset: 1px;
+}
+.saved-list .saved-strategy-button:disabled {
+  cursor: wait;
+  opacity: 0.75;
+}
+.chart-note {
+  margin: 0 0 8px;
+  color: #d4cbc1;
+  font-size: 11px;
+  text-align: center;
 }
 .saved-icon {
   width: 28px;
