@@ -1,0 +1,10 @@
+packages:
+  - apps/api
+  - apps/web
+allowBuilds:
+  '@nestjs/core': true
+  '@prisma/client': true
+  '@prisma/engines': true
+  '@scarf/scarf': false
+  bcrypt: true
+  prisma: true
