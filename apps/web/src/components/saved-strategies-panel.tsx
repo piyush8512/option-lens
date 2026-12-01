@@ -1,6 +1,14 @@
 import { SavedStrategy } from './workspace-types';
 
-export function SavedStrategiesPanel({ strategies }: { strategies: SavedStrategy[] }) {
+export function SavedStrategiesPanel({
+  strategies,
+  onSelect,
+  loading,
+}: {
+  strategies: SavedStrategy[];
+  onSelect: (strategy: SavedStrategy) => void;
+  loading: boolean;
+}) {
   return (
     <section className="panel saved-panel" id="saved">
       <div className="section-heading">
@@ -14,14 +22,20 @@ export function SavedStrategiesPanel({ strategies }: { strategies: SavedStrategy
       {strategies.length ? (
         <div className="saved-list">
           {strategies.map((item) => (
-            <article key={item.id}>
+            <button
+              className="saved-strategy-button"
+              key={item.id}
+              type="button"
+              disabled={loading}
+              onClick={() => onSelect(item)}
+            >
               <span className="saved-icon">⌁</span>
               <div>
                 <b>{item.name}</b>
                 <small>{item.legs.map((leg) => `${leg.side} ${leg.strike} ${leg.type}`).join(' · ')}</small>
               </div>
-              <span>{item.legs.length} legs</span>
-            </article>
+              <span>{loading ? 'Loading…' : `${item.legs.length} legs · Load`}</span>
+            </button>
           ))}
         </div>
       ) : (

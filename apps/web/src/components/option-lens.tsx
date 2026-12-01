@@ -32,18 +32,20 @@ export function OptionLens() {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [explanation, setExplanation] = useState('');
   const [savedStrategies, setSavedStrategies] = useState<SavedStrategy[]>([]);
+  const [loadingSample, setLoadingSample] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
 
   const loadChain = useCallback(
     async (id: string, token = session?.token) => {
-      if (!token) return;
+      if (!token) return null;
       const loaded = await apiRequest<Chain>(`/chains/${id}`, token);
       setChain(loaded);
       setSpot(String(loaded.spot));
       setLotSize(String(loaded.lotSize));
       setSymbol(loaded.symbol);
       setLegs([{ ...defaultLeg(), strike: loaded.rows[0]?.strike ?? loaded.spot }]);
+      return loaded;
     },
     [session?.token],
   );
@@ -135,6 +137,25 @@ export function OptionLens() {
     }
   }
 
+  async function loadSampleCsv() {
+    setError('');
+    setLoadingSample(true);
+    try {
+      const response = await fetch('/sample-option-chain.csv');
+      if (!response.ok) throw new Error('Could not load the sample CSV.');
+      const sample = await response.blob();
+      setFile(new File([sample], 'sample-option-chain.csv', { type: 'text/csv' }));
+      setSymbol('NIFTY');
+      setSpot('24000');
+      setLotSize('50');
+      setSnapshotTime('2026-12-01T12:34');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not load the sample CSV.');
+    } finally {
+      setLoadingSample(false);
+    }
+  }
+
   function addLeg() {
     if (legs.length >= 4) return;
     setLegs([...legs, { ...defaultLeg(), strike: strikeOptions[0] ?? Number(spot) }]);
@@ -202,6 +223,52 @@ export function OptionLens() {
       setSavedStrategies(await apiRequest<typeof savedStrategies>('/strategies', session.token));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not save strategy');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  function viewSavedStrategies() {
+    document.getElementById('saved')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  async function loadSavedStrategy(strategy: SavedStrategy) {
+    if (!session) return;
+    setBusy('load-strategy');
+    setError('');
+    try {
+      const sourceChain = strategy.chainId
+        ? await loadChain(strategy.chainId, session.token)
+        : chain;
+      if (!sourceChain) {
+        throw new Error('Upload an option-chain snapshot before loading this older saved strategy.');
+      }
+
+      const mismatchedExpiry = strategy.legs.find(
+        (leg) => leg.expiry && leg.expiry !== sourceChain.expiry,
+      );
+      if (mismatchedExpiry) {
+        throw new Error(
+          `This strategy uses expiry ${mismatchedExpiry.expiry}, which does not match its saved option chain.`,
+        );
+      }
+
+      const missingLeg = strategy.legs.find(
+        (leg) => !sourceChain.rows.some((row) => row.strike === leg.strike && row.type === leg.type),
+      );
+      if (missingLeg) {
+        throw new Error(`The saved option chain does not contain ${missingLeg.strike} ${missingLeg.type}.`);
+      }
+
+      setStrategyName(strategy.name);
+      setLegs(
+        strategy.legs.map(({ side, type, strike, lots }) => ({ side, type, strike, lots })),
+      );
+      setAnalysis(null);
+      setExplanation('');
+      document.getElementById('builder')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not load this saved strategy.');
     } finally {
       setBusy('');
     }
@@ -309,11 +376,13 @@ export function OptionLens() {
             snapshotTime={snapshotTime}
             file={file}
             busy={busy === 'upload'}
+            loadingSample={loadingSample}
             onSymbolChange={setSymbol}
             onSpotChange={setSpot}
             onLotSizeChange={setLotSize}
             onSnapshotTimeChange={setSnapshotTime}
             onFileChange={setFile}
+            onLoadSample={loadSampleCsv}
             onSubmit={uploadChain}
           />
 
@@ -322,12 +391,14 @@ export function OptionLens() {
             legs={legs}
             strikeOptions={strikeOptions}
             strategyName={strategyName}
+            savedCount={savedStrategies.length}
             busy={busy}
             onLegsChange={setLegs}
             onPreset={applyPreset}
             onAddLeg={addLeg}
             onNameChange={setStrategyName}
             onSave={saveStrategy}
+            onViewSaved={viewSavedStrategies}
             onAnalyze={runAnalysis}
           />
 
@@ -340,7 +411,11 @@ export function OptionLens() {
             onExplain={explainStrategy}
           />
 
-          <SavedStrategiesPanel strategies={savedStrategies} />
+          <SavedStrategiesPanel
+            strategies={savedStrategies}
+            onSelect={loadSavedStrategy}
+            loading={busy === 'load-strategy'}
+          />
         </div>
       </section>
     </main>

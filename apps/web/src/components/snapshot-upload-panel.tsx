@@ -11,11 +11,13 @@ type SnapshotUploadPanelProps = {
   snapshotTime: string;
   file: File | null;
   busy: boolean;
+  loadingSample: boolean;
   onSymbolChange: (value: string) => void;
   onSpotChange: (value: string) => void;
   onLotSizeChange: (value: string) => void;
   onSnapshotTimeChange: (value: string) => void;
   onFileChange: (file: File | null) => void;
+  onLoadSample: () => void;
   onSubmit: (event: FormEvent) => void;
 };
 
@@ -28,11 +30,13 @@ export function SnapshotUploadPanel(props: SnapshotUploadPanelProps) {
     snapshotTime,
     file,
     busy,
+    loadingSample,
     onSymbolChange,
     onSpotChange,
     onLotSizeChange,
     onSnapshotTimeChange,
     onFileChange,
+    onLoadSample,
     onSubmit,
   } = props;
   return (
@@ -108,6 +112,14 @@ export function SnapshotUploadPanel(props: SnapshotUploadPanelProps) {
             </span>
             <span className="browse">Browse</span>
           </label>
+          <button
+            className="button secondary sample-load-button"
+            type="button"
+            onClick={onLoadSample}
+            disabled={busy || loadingSample}
+          >
+            {loadingSample ? 'Loading sample…' : 'Load sample CSV'}
+          </button>
           <button className="button primary" disabled={busy || !file}>
             {busy ? 'Validating…' : chain ? 'Load new snapshot' : 'Upload snapshot'} <span>→</span>
           </button>

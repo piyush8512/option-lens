@@ -8,12 +8,14 @@ type StrategyBuilderPanelProps = {
   legs: Leg[];
   strikeOptions: number[];
   strategyName: string;
+  savedCount: number;
   busy: string;
   onLegsChange: (legs: Leg[]) => void;
   onPreset: (preset: 'straddle' | 'spread' | 'condor') => void;
   onAddLeg: () => void;
   onNameChange: (name: string) => void;
   onSave: () => void;
+  onViewSaved: () => void;
   onAnalyze: (event: FormEvent) => void;
 };
 
@@ -27,12 +29,14 @@ export function StrategyBuilderPanel(props: StrategyBuilderPanelProps) {
     legs,
     strikeOptions,
     strategyName,
+    savedCount,
     busy,
     onLegsChange,
     onPreset,
     onAddLeg,
     onNameChange,
     onSave,
+    onViewSaved,
     onAnalyze,
   } = props;
   return (
@@ -160,6 +164,9 @@ export function StrategyBuilderPanel(props: StrategyBuilderPanelProps) {
               />
               <button className="button secondary" onClick={onSave} disabled={busy === 'save'}>
                 ▤ Save
+              </button>
+              <button className="button secondary" type="button" onClick={onViewSaved}>
+                View saved ({savedCount})
               </button>
               <button className="button primary" onClick={onAnalyze} disabled={busy === 'analyze'}>
                 {busy === 'analyze' ? 'Calculating…' : 'Analyze strategy'} <span>→</span>

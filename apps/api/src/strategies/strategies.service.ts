@@ -30,6 +30,7 @@ export class StrategiesService {
       data: {
         userId,
         name,
+        chainId: body.chainId,
         legs: {
           create: input.legs.map((leg) => ({
             side: leg.side,

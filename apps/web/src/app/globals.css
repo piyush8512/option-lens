@@ -778,12 +778,21 @@ a {
 .saved-panel .section-heading {
   margin-bottom: 6px;
 }
-.saved-list article {
+.saved-list .saved-strategy-button {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   padding: 11px 3px;
   border-top: 1px solid #f0f2f5;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.saved-list .saved-strategy-button:hover,
+.saved-list .saved-strategy-button:focus-visible {
+  background: rgba(244, 122, 32, 0.07);
+  outline: none;
 }
 .saved-icon {
   width: 28px;
@@ -794,7 +803,7 @@ a {
   border-radius: 6px;
   color: #c75b0a;
 }
-.saved-list article > div {
+.saved-list .saved-strategy-button > div {
   display: grid;
   gap: 4px;
   flex: 1;
@@ -803,7 +812,7 @@ a {
   font-size: 10px;
 }
 .saved-list small,
-.saved-list article > span:last-child {
+.saved-list .saved-strategy-button > span:last-child {
   font-size: 9px;
   color: #929ba8;
 }
@@ -1192,7 +1201,7 @@ body,
 .metric-card small,
 .greek-card small,
 .saved-list small,
-.saved-list article > span:last-child,
+.saved-list .saved-strategy-button > span:last-child,
 .chart-foot,
 .disclaimer {
   color: #aaa197;
@@ -1257,7 +1266,7 @@ body,
 .explanation p {
   color: #d4cbc1;
 }
-.saved-list article {
+.saved-list .saved-strategy-button {
   border-color: #3b342e;
 }
 .saved-icon,

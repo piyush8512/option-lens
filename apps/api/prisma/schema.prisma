@@ -20,6 +20,7 @@ model Strategy {
   id        String         @id @default(cuid())
   name      String
   userId    String
+  chainId   String?
   user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   legs      StrategyLeg[]
   createdAt DateTime       @default(now())

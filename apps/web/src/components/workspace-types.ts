@@ -39,5 +39,12 @@ export type UserSession = { id: string; email: string; token: string };
 export type SavedStrategy = {
   id: string;
   name: string;
-  legs: Array<{ side: Side; type: OptionType; strike: number; lots: number }>;
+  chainId?: string | null;
+  legs: Array<{
+    side: Side;
+    type: OptionType;
+    strike: number;
+    lots: number;
+    expiry?: string;
+  }>;
 };
